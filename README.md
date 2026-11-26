@@ -1,51 +1,81 @@
-# Elektronik Envanter
+# Electronic Inventory
 
-Komponentlerin, ölçüm cihazlarının ve aletlerin kişisel arşivi. Uygulama Windows masaüstünde çalışır, sunucu ya da internet gerektirmez.
+A personal desktop app for keeping track of electronic components, measurement instruments and tools when there is no workshop to keep them all in sight. It runs locally on Windows, needs no server or internet connection, and stores everything in a single SQLite file.
 
-- **Arama:** Parça numarası, kılıf, marka, konum ve etiketlerde arar. Türkçe harfe ve büyük/küçük harfe duyarlı değildir.
-- **Projeler:** Stoktan bir projeye malzeme ayırırsın; malzeme "Kullanımda · MP3 çalar" olarak görünür. İş bitince ya stoğa iade edersin ya da harcandı sayarsın.
-- **Konumlar:** İç içe tanımlanır, örneğin Oda dolabı › Raf 1 › Mavi kutu › Göz A1. Bir kutuya tıklayınca içindeki her şey listelenir.
-- **Diğerleri:** az stok uyarısı, hareket geçmişi, her kayda fotoğraf ve datasheet ekleme.
-- **Claude ile otomatik ekleme:** Kutu fotoğrafı, sipariş listesi ya da "10 adet BC547" gibi bir yazı gönderirsin, Claude komut satırı aracıyla ekler.
+The user interface is in **Turkish**.
 
-## Çalıştırma
+## Features
 
-| Ne | Komut |
+- **One place for everything:** components, measurement instruments and hand tools, each with fields that fit the kind: package and part number for parts, brand, model and serial number for instruments.
+- **Projects:** allocate stock to a project. The item then shows as "in use · MP3 player". When the work is done, return it to stock or mark it as consumed.
+- **Nested locations:** cabinet › shelf 1 › blue box › bin A1. Click a box to see everything inside it, including its sub-bins.
+- **Search** across part number, package, brand, location and tags. It ignores letter case and Turkish characters, so "osiloskop" finds "OSİLOSKOP".
+- **Stock history and low-stock warnings:** every addition, removal and allocation is logged. A per-item threshold flags parts that are running low.
+- **Attachments:** drag photos, datasheets and manuals onto an item.
+- **Backups and a movable data folder:** put the data folder in OneDrive or Dropbox for a cloud copy.
+- **CLI for bulk import:** add items in bulk from JSON, with a dry-run mode. An AI assistant (Claude Code in this project) reads box photos, order emails or free text and imports them through this CLI. When the CLI writes while the app is open, the change appears in the app within a couple of seconds.
+
+## Tech stack
+
+- Electron 45, React 19, TypeScript, Vite (electron-vite)
+- Node's built-in `node:sqlite`, so there are no native modules to compile
+- Geist and Geist Mono fonts and lucide icons, bundled for offline use
+
+## Getting started
+
+```powershell
+npm install
+npm start
+```
+
+| Task | Command |
 |---|---|
-| Uygulamayı aç | `npm start` |
-| Tek klasörlük .exe üret | `npm run paket` → `dist\win-unpacked\Elektronik Envanter.exe` |
-| Kurulum dosyası üret | `npm run kurulum` → `dist\Elektronik Envanter Setup 0.1.0.exe` |
-| Komut satırı yardımı | `npm run cli -- yardim` |
+| Run the app | `npm start` |
+| Type check | `npm run typecheck` |
+| Portable build (folder with `.exe`) | `npm run paket` → `dist\win-unpacked\Elektronik Envanter.exe` |
+| Windows installer | `npm run kurulum` |
+| CLI help | `npm run cli -- yardim` |
 
-İlk kurulumda bir kez `npm install` çalıştırman gerekir.
+## Where the data lives
 
-## Kısayollar
+By default the data is in `Documents\ElektronikEnvanter\`:
 
-- `Ctrl K`: arama
-- `Ctrl N`: yeni kayıt
-- `↑ ↓`: listede gezinme
-- `Esc`: seçimi kaldırır
-- `Ctrl 1…5`: ekranlar arası geçiş
-- `F12`: geliştirici araçları
+- `envanter.db`: the whole inventory
+- `ekler\`: photos and documents attached to items
+- `yedekler\`: backups
 
-## Veriler nerede?
+The folder can be changed from Settings. The database is never committed to this repository.
 
-Varsayılan yer `Belgeler\ElektronikEnvanter\` klasörü:
-
-- `envanter.db`: tüm envanter tek dosyada
-- `ekler\`: fotoğraf ve belgeler
-- `yedekler\`: Ayarlar › "Şimdi yedekle" ile alınan yedekler
-
-Klasörü Ayarlar'dan değiştirebilirsin. Örneğin bir OneDrive klasörü seçersen bulut yedeği kendiliğinden olur.
-
-## Komut satırı örnekleri
+## CLI examples
 
 ```powershell
 npm run cli -- listele --ara "bc547" --kisa
 npm run cli -- listele --durum az --kisa
-npm run cli -- ekle --veri '{"name":"NE555P","package":"DIP-8","quantity":10,"category":"Entegreler/Lojik Entegreler","location":"Oda dolabı/Raf 1"}'
+npm run cli -- ekle --json items.json --dene
+npm run cli -- ekle --veri '{"name":"NE555P","package":"DIP-8","quantity":10,"category":"Entegreler/Lojik Entegreler"}'
 npm run cli -- ayir 12 --proje "MP3 çalar" --adet 2
 npm run cli -- yedek
 ```
 
-Toplu eklemenin ayrıntıları ve JSON alanları için `CLAUDE.md` dosyasına bak.
+The commands are in Turkish:
+
+| Command | Meaning |
+|---|---|
+| `listele` | list |
+| `ekle` | add |
+| `ayir` | allocate to a project |
+| `yedek` | backup |
+
+Flags: `--dene` is a dry run, `--ara` searches, and `--durum az` shows low stock.
+
+See `CLAUDE.md` for the JSON import format and the AI-assisted import workflow.
+
+## Project structure
+
+```
+src/core/       Business logic (plain ESM), shared by the app and the CLI
+src/cli/        Command-line tool
+src/main/       Electron main process (IPC, attachment protocol, live refresh)
+src/preload/    Bridge between main and renderer
+src/renderer/   React UI; design tokens live in styles/tokens.css
+```
