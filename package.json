@@ -3,7 +3,8 @@
   "productName": "Elektronik Envanter",
   "version": "0.1.0",
   "description": "Komponent, ölçüm cihazı ve alet envanteri için kişisel masaüstü uygulaması",
-  "author": "Elektronik Envanter",
+  "author": "Hüseyin Cengiz",
+  "license": "MIT",
   "private": true,
   "main": "out/main/index.js",
   "scripts": {

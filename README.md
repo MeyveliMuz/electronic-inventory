@@ -79,3 +79,7 @@ src/main/       Electron main process (IPC, attachment protocol, live refresh)
 src/preload/    Bridge between main and renderer
 src/renderer/   React UI; design tokens live in styles/tokens.css
 ```
+
+## License
+
+[MIT](LICENSE) © 2026 Hüseyin Cengiz
